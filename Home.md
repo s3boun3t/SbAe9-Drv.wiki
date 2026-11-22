@@ -12,7 +12,6 @@ DSP, connections and the control interfaces documented by the project.
 
 *Sound Blaster AE-7*
 
-![Simplified AE-9 functional overview](images/ae9-signal-path.png)
 
 ## Choose a card
 
