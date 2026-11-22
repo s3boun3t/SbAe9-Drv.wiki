@@ -1,6 +1,7 @@
 ## Sound Core3D
 
 * [Home](Home)
+* [Driver Architecture](Driver-Architecture)
 
 ## AE-9
 

@@ -24,6 +24,7 @@ DSP, connections and the control interfaces documented by the project.
 
 ## Further reference
 
+- [Driver Architecture](Driver-Architecture)
 - [AE-9 DACs and registers](AE-9-DAC)
 - [AE-7 DAC and registers](AE-7-DAC)
 - [ZxR DACs and DBpro ADC](ZxR-DAC)
