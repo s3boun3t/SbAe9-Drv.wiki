@@ -91,7 +91,12 @@ registers and BAR2 contains the Creative extensions. A BAR identifies a
 PCI memory region. The CORB and RIRB are command and response rings in host
 memory, with control registers in BAR0.
 
-```mermaid
+![ALSA PCM and control paths through BAR0, BAR2, the codec, the DSP and the AE-9 ACM](images/driver-architecture/driver-interfaces.png)
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 flowchart TB
     Apps["Application / PipeWire"]
     ALSA["ALSA card, PCM devices and mixer controls"]
@@ -108,6 +113,8 @@ flowchart TB
     BAR2 <-->|"CA0113 DAC transactions"| Converters
     BAR2 <-->|"UART control and status"| ACM["AE-9 Audio Control Module"]
 ```
+
+</details>
 
 ChipIO accesses codec configuration and internal registers. DSPIO carries
 SCP, the DSP's message protocol. The AE-9 ACM exchanges button, encoder and
@@ -146,7 +153,12 @@ from being applied to it in this release.
 [PCI table and board lookup](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/creative_ae9_core.c#L233-L329) ·
 [Probe order and DMA setup](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/creative_ae9_core.c#L5252-L5309)
 
-```mermaid
+![PCI identification, controller reset, DSP firmware and ALSA registration](images/driver-architecture/pci-bring-up.png)
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 flowchart TD
     PCI["PCI core calls probe"]
     Guard{"AE-9 PCI match?"}
@@ -167,6 +179,8 @@ flowchart TD
     Ready -->|"No"| Recover
     Ready -->|"Yes"| Expose["Create ALSA PCM and controls, register IRQ, register ALSA card"]
 ```
+
+</details>
 
 This is the successful path with the major rejection points. Some reset
 steps depend on board and controller state. The first codec discovery uses
@@ -192,7 +206,12 @@ List (BDL), configures the HDA stream and sets up the codec route as
 needed. `trigger` starts the prepared HDA stream. Period interrupts
 notify ALSA as playback progresses.
 
-```mermaid
+![PCM playback from ALSA buffer preparation and stream DMA to the output DAC](images/driver-architecture/pcm-playback.png)
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 sequenceDiagram
     participant A as App or PipeWire
     participant L as ALSA PCM
@@ -210,6 +229,8 @@ sequenceDiagram
     H-->>L: Period interrupt
     L-->>A: Period complete
 ```
+
+</details>
 
 In DSP mode the router sends the stream through the DSP effects path.
 In Direct Mode it selects an effects-bypass path and configures the
@@ -232,7 +253,12 @@ controller, codec communication and ALSA callbacks for that function.
 [Linux PCI and codec discovery](https://github.com/gregkh/linux/blob/v7.3.3/sound/hda/controllers/intel.c#L2382-L2431) ·
 [CA0132 registration](https://github.com/gregkh/linux/blob/v7.3.3/sound/hda/codecs/ca0132.c#L10148-L10175)
 
-```mermaid
+![PCI controller and codec responsibilities in SbAe9-Drv and the Linux HDA stack](images/driver-architecture/linux-ca0132-comparison.png)
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 flowchart LR
     subgraph Stock["In-tree Linux HDA stack"]
         direction TB
@@ -250,6 +276,8 @@ flowchart LR
         Sdriver -->|"Own DMA, PCM and mixer callbacks"| Salsa["ALSA PCM and controls"]
     end
 ```
+
+</details>
 
 | Responsibility | In-tree `snd_hda_intel` + CA0132 | SbAe9-Drv v0.12.17 |
 | --- | --- | --- |
@@ -310,7 +338,12 @@ which lets them reuse file-local helpers. With a callback present,
 Each call site determines whether the board replaces a step or adds
 work around it.
 
-```mermaid
+![Experimental board identification, board operations and lifecycle checks](images/driver-architecture/adding-a-board.png)
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 flowchart TB
     Identity["Check cached PCI and subsystem IDs"]
     Select{"Exact supported board in this build?"}
@@ -324,6 +357,8 @@ flowchart TB
     Caps --> ALSA
     ALSA --> Lifecycle["Check reload, shutdown, suspend and resume on the target board"]
 ```
+
+</details>
 
 This diagram describes the extension method used in development. The
 public release still protects the AE-9 path with its exact probe guard.
