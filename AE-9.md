@@ -36,6 +36,13 @@ register maps. The [DAC page](AE-9-DAC) describes what those registers do.
 [Creative AE-9 specifications](https://support.creative.com/kb/ShowArticle.aspx?sid=200209) ·
 [Creative quick start guide](https://files.creative.com/manualdn/Manuals/TSD/14189/zenqpJfawb/SB%20AE-9%20-%20Quick%20Start%20Guide.pdf)
 
+In the other direction, Creative identifies the TI PCM4220 as the card's
+analog-to-digital converter (ADC). The HDA controller transfers capture
+samples to host memory. The [capture section](AE-9-DAC#analog-capture-and-pcm4220)
+describes the ADC and the separate endpoints for the microphone, AUX,
+optical input and playback loopback.
+[Creative AE-9 FAQ](https://support.creative.com/kb/ShowArticle.aspx?c=&sid=200207)
+
 ## How the external module fits in
 
 The ACM provides the Xamp headphone amplifier, 3.5 mm and 6.35 mm headphone
@@ -57,5 +64,5 @@ each side of that exchange.
 ## Explore the card
 
 - [Audio Control Module and control protocol](AE-9-ACM)
-- [DSP and control paths](AE-9-DSP)
-- [DACs and register reference](AE-9-DAC)
+- [DSP and control paths](AE-9-DSP) · [Direct Mode routing](AE-9-DSP#direct-mode-routing-by-sample-rate)
+- [DACs and register reference](AE-9-DAC) · [Analog capture and PCM4220](AE-9-DAC#analog-capture-and-pcm4220)

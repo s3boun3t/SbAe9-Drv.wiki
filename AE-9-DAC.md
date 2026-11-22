@@ -1,9 +1,10 @@
-# AE-9 digital-to-analog converters
+# AE-9 audio converters
 
 The AE-9 uses a stereo ES9038Q2M converter for the front channels and an
 ESS9006-family converter for surround. A DAC converts digital sample values
 into analog signals. Input selection, clock recovery, filtering, attenuation
 and mute control affect how that conversion reaches the output stages.
+Creative also identifies a PCM4220 analog-to-digital converter for capture.
 
 ![AE-9 functional overview](images/ae9-signal-path.png)
 
@@ -104,5 +105,54 @@ The SABRE9006A family comparison identifies per-channel attenuation registers
 `0x18–0x1B`. These locations differ from the ES9038Q2M map. Their use on a
 particular AE-9 needs to be interpreted against the actual device and route.
 [SABRE9006A datasheet v1.3](https://www.mouser.com/datasheet/2/1082/SABRE9006A_Datasheet_v1_3-3074362.pdf)
+
+## Analog capture and PCM4220
+
+An analog-to-digital converter (ADC) samples an analog input and produces
+digital audio. Creative identifies the AE-9 ADC as the Texas Instruments
+PCM4220. Its two differential analog inputs feed a delta-sigma converter.
+Digital decimation filtering produces PCM samples at the selected output
+rate. A high-pass filter can remove DC offset from each channel.
+[Creative AE-9 FAQ](https://support.creative.com/kb/ShowArticle.aspx?c=&sid=200207) ·
+[TI PCM4220 datasheet SBAS407C, pp. 1–2](https://www.ti.com/lit/ds/symlink/pcm4220.pdf)
+
+The PCM4220 provides up to 24-bit PCM at output rates from 8 to
+216 kHz across its normal, double-speed and quad-speed modes. It sends
+samples over a serial audio port using data, bit clock and left/right clock.
+The device supports I²S, left-justified and TDM formats. Its control pins
+select the serial format, word length, clock role and sampling mode. MCKI
+supplies the reference clock. The datasheet describes the component's
+capabilities and pins. The actual selection and physical wiring on the AE-9
+remain to be mapped.
+[TI PCM4220 datasheet SBAS407C, pp. 2–3, 7–8 and 19–20](https://www.ti.com/lit/ds/symlink/pcm4220.pdf)
+
+The HDA interface exposes logical capture endpoints. The following mapping
+describes codec widgets and their role in each path.
+
+| Capture source | Logical path or role |
+| --- | --- |
+| ACM XLR/TRS and 3.5 mm microphone inputs | Share codec 1 converter node `0x07` in the examined capture path |
+| ACM rear RCA AUX inputs | Codec 2 pin `0x11` to converter node `0x08` in the examined path |
+| Optical input | Codec 2 pin `0x0E` to S/PDIF input converter node `0x09` |
+| What U Hear | Internal playback loopback at codec 1 pin `0x13` and converter node `0x0A` |
+
+Creative documents that the dedicated 3.5 mm microphone input and the
+XLR/TRS microphone input are summed when both are connected. The dedicated
+microphone inputs take priority over the microphone contact in the headset
+socket. The FAQ describes the behavior at the connectors.
+[Creative AE-9 FAQ, question 36](https://support.creative.com/kb/ShowArticle.aspx?c=&sid=200207)
+
+The RCA mapping was reported from an input-tone test. The physical routing
+from the analog jacks to the PCM4220 remains open. The optical receiver
+supplies digital audio from an external source. What U Hear supplies a
+digital copy of playback from inside the card.
+[AE-9 microphone capture path](https://github.com/s3boun3t/SbAe9-Drv/blob/78ba843e3db08214e45e731964669380419a859a/creative_ae9_pcm.c#L1447-L1453) ·
+[AE-9 extra capture paths](https://github.com/s3boun3t/SbAe9-Drv/blob/78ba843e3db08214e45e731964669380419a859a/creative_ae9_pcm.c#L1731-L1747)
+
+The PCM4220's 24-bit output capability describes the converter. A host HDA
+stream has its own declared sample format and container. Its width alone
+does not determine how many bits of analog converter information it carries.
+[TI PCM4220 datasheet SBAS407C, p. 2](https://www.ti.com/lit/ds/symlink/pcm4220.pdf) ·
+[Intel HDA specification, rev. 1.0a](https://www.intel.com/content/dam/www/public/us/en/documents/product-specifications/high-definition-audio-specification.pdf)
 
 See [AE-9 hardware](AE-9), [DSP](AE-9-DSP) and [ACM](AE-9-ACM).

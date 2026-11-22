@@ -95,14 +95,52 @@ its connection point, channel mapping and clock configuration describe
 different parts of a route. In a captured effects path, internal stream
 `0x05` takes host audio from connection point `0x43` to DSP input `0x00`.
 The DSP's output point `0x09` feeds stream `0x18`, which leads to the DAC
-output point `0xD0` configured for 96 kHz. In a Direct Mode sequence the
-router instead takes stream `0x05` toward `0xD0` or the internal converter
-at `0x91`, depending on the rate family. The DAC input and clock are also
-selected for that path. These are logical connection points inside the
-CA0132. For example, connection point `0x43` identifies the host source,
-even though the value `0x43` can also appear as an unrelated register index.
-[Direct routing observation](https://github.com/s3boun3t/SbAe9-Drv/blob/78ba843e3db08214e45e731964669380419a859a/creative_ae9_seq_run.c#L410-L451) ·
+output point `0xD0` configured for 96 kHz. These connection points are
+logical endpoints inside the CA0132. For example, connection point `0x43`
+identifies the host source, and the same numeral can appear as a register
+index in another address space.
 [Effects routing observation](https://github.com/s3boun3t/SbAe9-Drv/blob/78ba843e3db08214e45e731964669380419a859a/creative_ae9_seq_run.c#L833-L868)
+
+## Direct Mode routing by sample rate
+
+For stereo analog playback in Direct Mode, HDA converter node `0x02`
+carries the host stream format. Inside the CA0132, stream `0x05` starts
+at connection point `0x43`. Its destination is set to either the front
+DAC route at `0xD0` or the sample-rate converter (SRC) at `0x91`. The
+startup sequence also sets the rate code for that destination, configures
+the serial clocks and selects the ES9038Q2M input.
+[Host stream setup](https://github.com/s3boun3t/SbAe9-Drv/blob/78ba843e3db08214e45e731964669380419a859a/creative_ae9_seq_run.c#L407-L451) ·
+[Route and clock setup](https://github.com/s3boun3t/SbAe9-Drv/blob/78ba843e3db08214e45e731964669380419a859a/creative_ae9_seq_run.c#L552-L591)
+
+| Host PCM rate | CA0132 destination / rate code | ES9038Q2M input | Serial transport configuration |
+| --- | --- | --- | --- |
+| 44.1 kHz | SRC `0x91` / `0x08` | Internal S/PDIF | SRC clock set for the 44.1 kHz family. The I²S interface uses the 48 kHz clock settings |
+| 48 kHz | Front DAC route `0xD0` / `0x09` | I²S | 48 kHz clock settings |
+| 88.2 kHz | SRC `0x91` / `0x0A` | Internal S/PDIF | SRC set for twice the 44.1 kHz rate. The I²S interface uses the 48 kHz clock settings |
+| 96 kHz | Front DAC route `0xD0` / `0x0B` | I²S | 96 kHz clock settings |
+| 176.4 kHz | SRC `0x91` / `0x0D` | Internal S/PDIF | SRC set for four times the 44.1 kHz rate. The I²S interface uses the 48 kHz clock settings |
+| 192 kHz | Front DAC route `0xD0` / `0x0E` | I²S | 192 kHz clock settings |
+| 384 kHz | Front DAC route `0xD0` / `0x0E` | I²S | The documented configuration packs two stereo sample pairs into each 192 kHz link frame |
+
+The table follows decoded startup sequences and the associated rate table.
+The 176.4 kHz route is derived from a Windows converter table. The source
+reports no Windows playback capture at that rate. At 384 kHz, the CA0132
+uses the same connection-point rate code, `0x0E`, as at 192 kHz. The HDA
+format encodes 192 kHz with four sample slots for a stereo source at
+384 kHz. The serial clock descriptors differ from the regular 192 kHz
+row, and the DAC timing register `0x0A` changes from `0x02` to `0x12`.
+These are decoded settings. The physical clock rates require a separate
+measurement.
+[Rate table and frame packing](https://github.com/s3boun3t/SbAe9-Drv/blob/78ba843e3db08214e45e731964669380419a859a/creative_ae9_seq_run.c#L270-L316) ·
+[HDA format rate encoding](https://github.com/s3boun3t/SbAe9-Drv/blob/78ba843e3db08214e45e731964669380419a859a/creative_ae9_pcm.c#L303-L338)
+
+The ES9038Q2M selects I²S with `0x01 = 0xC0` and internal S/PDIF with
+`0x01 = 0xC1` and `0x0B = 0x20` in these sequences. That S/PDIF signal
+stays on the card. The rear optical output is a separate endpoint.
+Direct Mode bypasses listening effects. The routes above still depend on
+the router, clock configuration and DAC input selection.
+[DAC input selection](https://github.com/s3boun3t/SbAe9-Drv/blob/78ba843e3db08214e45e731964669380419a859a/creative_ae9_seq_run.c#L620-L658) ·
+[DAC clock and status registers](AE-9-DAC#es9038q2m-input-and-clock)
 
 ## DSP messages
 
