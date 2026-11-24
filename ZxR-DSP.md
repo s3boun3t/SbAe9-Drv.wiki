@@ -84,18 +84,18 @@ The host PCM rate and the physical clock at the DAC are separate quantities.
 ## Playback, voice processing and optical I/O
 
 ```mermaid
-flowchart LR
+flowchart TB
     Host["Host PCM"] <--> HDA["PCIe HDA controller"]
-    HDA --> Main["Main CA0132 router and DSP"]
-    Main --> DAC["External DACs"]
-    DAC --> Analog["Analog speaker and headphone paths"]
-    Aux["DBpro RCA input"] --> ADC["PCM4220 ADC"]
-    ADC --> DBpro["DBpro CA0132"]
-    HDA <--> DBpro
+    HDA <--> Main["Main CA0132 router and DSP"]
+    HDA <--> DBpro["DBpro CA0132"]
+    Mic["Main card microphone input"] --> Main
+    Main --> DAC["External DACs"] --> Analog["Analog speaker and headphone paths"]
+    Aux["DBpro RCA input"] --> ADC["PCM4220 ADC"] --> DBpro
     DBpro <--> SPDIF["DBpro optical S/PDIF"]
 ```
 
-The diagram shows the functional signal paths at the board level.
+The diagram shows playback and capture at board level, including the main
+card's microphone and the DBpro's analog and optical connections.
 
 In a processed playback path, the main DSP can apply functions such as
 equalization, virtual surround and bass redirection before audio reaches

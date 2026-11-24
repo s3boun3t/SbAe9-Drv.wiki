@@ -4,7 +4,26 @@ The AE-9 Audio Control Module (ACM) places the headphone and microphone
 connections, a volume knob, buttons and a display on the desk. It connects to
 the sound card through the dedicated ACM connector.
 
-![AE-9 functional overview](images/ae9-signal-path.png)
+```mermaid
+flowchart TB
+  Host["PCIe host"]
+  Controller["HDA controller"]
+  Core["CA0132 router and DSP"]
+  Stereo["ES9038Q2M stereo DAC"]
+  Front["Front RCA L/R"]
+  ACM["ACM Xamp via ACM Link"]
+  Headphone["ACM headphone outputs"]
+  Surround["ESS9006-family DAC"]
+  RearSub["Rear L/R and Centre/Sub jacks"]
+  Host -->|Via PCIe bridge| Controller
+  Controller -->|HDA stream| Core
+  Core -->|Stereo path| Stereo
+  Stereo -->|Front route| Front
+  Stereo -->|Headphone route| ACM
+  ACM --> Headphone
+  Core -->|Surround path| Surround
+  Surround --> RearSub
+```
 
 ## Analog connections and local controls
 

@@ -2,7 +2,28 @@
 
 The photographed AE-7 SB1800 REV:A carries an ESS ES9018K2M stereo DAC at U35. It converts digital audio into analog signals for the front and headphone paths. The component marking identifies the device on that board; it does not establish every physical connection.
 
-![Simplified AE-7 signal path](images/ae7-signal-path.png)
+```mermaid
+flowchart TB
+  Host["PCIe host"]
+  Bridge["ASM1085 PCIe-to-PCI bridge"]
+  Core["HDA controller and CA0132 router"]
+  Stereo["ES9018K2M stereo DAC"]
+  Front["Front L/R line output"]
+  Xamp["On-card Xamp stages"]
+  Headphone["Card headphone jack"]
+  ACM["ACM headphone level and sockets"]
+  Surround["CA0132 surround converters"]
+  RearSub["Rear L/R and Centre/Sub jacks"]
+  Host --> Bridge
+  Bridge --> Core
+  Core -->|I2S or internal S/PDIF| Stereo
+  Stereo -->|Front route| Front
+  Stereo -->|Headphone route| Xamp
+  Xamp --> Headphone
+  Headphone -->|When ACM is connected| ACM
+  Core -->|Multichannel DSP route| Surround
+  Surround --> RearSub
+```
 
 ## Register observations
 

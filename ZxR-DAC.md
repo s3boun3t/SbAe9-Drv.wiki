@@ -7,12 +7,12 @@ analog-to-digital converter (ADC) for its RCA auxiliary input.
 
 | Device | Function | Card location and evidence |
 | --- | --- | --- |
-| TI/Burr-Brown PCM1794 | Stereo digital-to-analog converter | Front path, identified in Creative's product history and board examinations |
+| TI/Burr-Brown PCM1794 | Stereo digital-to-analog converter | Front path, identified in board examinations |
 | TI/Burr-Brown PCM1798 | Stereo digital-to-analog converter | Two devices reported for rear and centre/subwoofer in board examinations |
-| TI/Burr-Brown PCM4220 | Stereo analog-to-digital converter | DBpro auxiliary capture, identified in Creative's product history and board examinations |
+| TI/Burr-Brown PCM4220 | Stereo analog-to-digital converter | DBpro auxiliary capture, identified in board examinations |
 
 The component markings, connected pins and selected modes on the examined
-board remain to be checked. [Creative product history](https://jp.creative.com/camp/bcn/) ·
+board remain to be checked.
 [Board examination](https://www.custompcreview.com/reviews/creative-sound-blaster-zxr-review/)
 
 ## Playback path

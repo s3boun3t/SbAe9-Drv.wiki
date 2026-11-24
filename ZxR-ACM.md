@@ -28,11 +28,11 @@ that both headphones can be connected at once and receive the same output.
 The top knob adjusts the headphone playback level at the module. Its exact
 internal circuit and its conductor wiring have not been mapped here.
 
-The front DAC provides the digital-to-analog conversion in the headphone
-path. The ZxR also has a headphone amplification stage with selectable
-normal and high gain modes. Selecting a gain mode changes amplification
-in the headphone path. The physical partition of amplification between
-the board and the module remains to be established.
+The front DAC provides digital-to-analog conversion in the headphone path.
+Creative describes support for headphones up to 600 ohms in the guide's
+section on the ACM and documents Normal and High gain for Headphone Out.
+The physical partition of amplification between the card and the module
+remains to be established.
 [Creative ZxR guide, rev. B, pp. 18–19 and 34](https://files.creative.com/manualdn/Manuals/TSD/12764/ufcDnke0MC/SBZxR_userguide_EN_revB.pdf)
 
 ## Microphone inputs

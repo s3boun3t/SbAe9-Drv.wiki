@@ -6,7 +6,28 @@ The Sound Blaster AE-7 is a PCIe sound card built around Creative's Sound Core3D
 
 *Sound Blaster AE-7*
 
-![Simplified AE-7 signal path](images/ae7-signal-path.png)
+```mermaid
+flowchart TB
+  Host["PCIe host"]
+  Bridge["ASM1085 PCIe-to-PCI bridge"]
+  Core["HDA controller and CA0132 router"]
+  Stereo["ES9018K2M stereo DAC"]
+  Front["Front L/R line output"]
+  Xamp["On-card Xamp stages"]
+  Headphone["Card headphone jack"]
+  ACM["ACM headphone level and sockets"]
+  Surround["CA0132 surround converters"]
+  RearSub["Rear L/R and Centre/Sub jacks"]
+  Host --> Bridge
+  Bridge --> Core
+  Core -->|I2S or internal S/PDIF| Stereo
+  Stereo -->|Front route| Front
+  Stereo -->|Headphone route| Xamp
+  Xamp --> Headphone
+  Headphone -->|When ACM is connected| ACM
+  Core -->|Multichannel DSP route| Surround
+  Surround --> RearSub
+```
 
 ## Components on the examined board
 
@@ -30,7 +51,7 @@ gives examples of their clock and routing settings.
 | Mic/line | A shared analog input with separate microphone and line selections. It receives the ACM's microphone lead |
 | Optical output | Carries digital audio over TOSLINK to external equipment |
 
-The diagram follows the stereo path to the front and headphone outputs.
+The diagram shows the analog playback paths at block level.
 The ES9018K2M is a two-channel converter. Its registers and the headphone
 output switch are described on the [DAC](AE-7-DAC) and [ACM](AE-7-ACM) pages.
 The available board observations leave the complete analog map for the

@@ -6,9 +6,28 @@ into analog signals. Input selection, clock recovery, filtering, attenuation
 and mute control affect how that conversion reaches the output stages.
 Creative also identifies a PCM4220 analog-to-digital converter for capture.
 
-![AE-9 functional overview](images/ae9-signal-path.png)
+```mermaid
+flowchart TB
+  Host["PCIe host"]
+  Controller["HDA controller"]
+  Core["CA0132 router and DSP"]
+  Stereo["ES9038Q2M stereo DAC"]
+  Front["Front RCA L/R"]
+  ACM["ACM Xamp via ACM Link"]
+  Headphone["ACM headphone outputs"]
+  Surround["ESS9006-family DAC"]
+  RearSub["Rear L/R and Centre/Sub jacks"]
+  Host -->|Via PCIe bridge| Controller
+  Controller -->|HDA stream| Core
+  Core -->|Stereo path| Stereo
+  Stereo -->|Front route| Front
+  Stereo -->|Headphone route| ACM
+  ACM --> Headphone
+  Core -->|Surround path| Surround
+  Surround --> RearSub
+```
 
-The diagram is a functional overview. Converter register meanings alone do
+The diagram shows the analog playback paths. Converter register meanings alone do
 not establish the complete wiring of the board.
 
 ## Two devices and two register maps
@@ -104,7 +123,7 @@ The SABRE9006A family comparison identifies per-channel attenuation registers
 `0x00–0x07`, volume configuration at `0x10` and master-trim bytes at
 `0x18–0x1B`. These locations differ from the ES9038Q2M map. Their use on a
 particular AE-9 needs to be interpreted against the actual device and route.
-[SABRE9006A datasheet v1.3](https://www.mouser.com/datasheet/2/1082/SABRE9006A_Datasheet_v1_3-3074362.pdf)
+[SABRE9006A datasheet v1.3](https://www.esstech.com/wp-content/uploads/2022/09/SABRE9006A-Datasheet-v1.3.pdf)
 
 ## Analog capture and PCM4220
 

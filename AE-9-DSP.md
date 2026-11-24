@@ -5,10 +5,28 @@ programmable Sound Core3D DSP. Digital samples, configuration commands and
 control replies travel through different interfaces before the card converts
 audio for the selected outputs.
 
-![AE-9 functional overview](images/ae9-signal-path.png)
+```mermaid
+flowchart TB
+  Host["PCIe host"]
+  Controller["HDA controller"]
+  Core["CA0132 router and DSP"]
+  Stereo["ES9038Q2M stereo DAC"]
+  Front["Front RCA L/R"]
+  ACM["ACM Xamp via ACM Link"]
+  Headphone["ACM headphone outputs"]
+  Surround["ESS9006-family DAC"]
+  RearSub["Rear L/R and Centre/Sub jacks"]
+  Host -->|Via PCIe bridge| Controller
+  Controller -->|HDA stream| Core
+  Core -->|Stereo path| Stereo
+  Stereo -->|Front route| Front
+  Stereo -->|Headphone route| ACM
+  ACM --> Headphone
+  Core -->|Surround path| Surround
+  Surround --> RearSub
+```
 
-The diagram groups functional blocks. It does not describe every internal
-route or connector pin.
+The diagram groups the main blocks used for analog playback.
 
 ## From the host to the converters
 
@@ -58,7 +76,7 @@ only with the interface through which it is accessed.
 
 | Namespace | Purpose |
 | --- | --- |
-| PCI BAR0 | HDA controller registers, including command rings and stream descriptors |
+| PCI BAR0 | HDA controller registers, including stream descriptors and the registers that control the command rings in host memory |
 | PCI BAR2 | Creative control window, including the ACM UART and CA0113 command interface |
 | HDA NID `0x15` | ChipIO widget for addressed chip operations |
 | HDA NID `0x16` | DSPIO widget for DSP communication |

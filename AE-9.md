@@ -8,10 +8,28 @@ introduces its main hardware blocks and the connections between them.
 
 *Sound Blaster AE-9*
 
-![Simplified AE-9 functional overview](images/ae9-signal-path.png)
+```mermaid
+flowchart TB
+  Host["PCIe host"]
+  Controller["HDA controller"]
+  Core["CA0132 router and DSP"]
+  Stereo["ES9038Q2M stereo DAC"]
+  Front["Front RCA L/R"]
+  ACM["ACM Xamp via ACM Link"]
+  Headphone["ACM headphone outputs"]
+  Surround["ESS9006-family DAC"]
+  RearSub["Rear L/R and Centre/Sub jacks"]
+  Host -->|Via PCIe bridge| Controller
+  Controller -->|HDA stream| Core
+  Core -->|Stereo path| Stereo
+  Stereo -->|Front route| Front
+  Stereo -->|Headphone route| ACM
+  ACM --> Headphone
+  Core -->|Surround path| Surround
+  Surround --> RearSub
+```
 
-The lines in the diagram group audio and control connections. They show the
-main functional paths at block level.
+The diagram shows the analog playback paths at block level.
 
 ## How audio moves through the card
 

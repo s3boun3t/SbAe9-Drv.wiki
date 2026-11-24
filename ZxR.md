@@ -26,13 +26,12 @@ role of the DBpro processor and its internal routing remain to be established.
 
 ## Converters and ACM
 
-Creative identifies a Burr-Brown PCM1794 stereo DAC and a PCM4220 ADC on
-the ZxR. A board examination identifies two PCM1798 DACs for the surround
-outputs. The PCM1794 serves the front stereo channels. The PCM4220 converts
-analog input to digital samples. Their physical markings on the examined
-card and the detailed board wiring remain to be documented.
-[Creative product history](https://jp.creative.com/camp/bcn/) ·
-[ZxR board examination](https://www.legitreviews.com/creative-sound-blaster-zxr-sound-card-review_155706/2)
+Published board examinations identify a Burr-Brown PCM1794 for front stereo,
+two PCM1798 DACs for the surround channels and a PCM4220 ADC on the DBpro.
+The PCM4220 converts the daughterboard's analog input to digital samples.
+The detailed wiring on the examined specimen remains to be documented.
+[ZxR board examination](https://www.custompcreview.com/reviews/creative-sound-blaster-zxr-review/) ·
+[Second board examination](https://www.legitreviews.com/creative-sound-blaster-zxr-sound-card-review_155706/2)
 
 Both stereo DACs receive serial PCM audio and a system clock. Their hardware
 pins select functions including the audio format and mute. Their differential
