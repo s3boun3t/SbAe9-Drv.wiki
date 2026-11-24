@@ -17,18 +17,18 @@ ZxR prototype are separate examples of extending the design.
 
 ## What works
 
-| Feature | AE-9 · public v0.12.17 | AE-7 · experimental kit 9 | ZxR · local prototype |
+| Feature | AE-9 · public v0.12.17 | AE-7 · experimental development | ZxR · local prototype |
 | --- | --- | --- | --- |
-| Stereo analog playback | RCA and ACM headphones, PCM up to 384 kHz in Direct Mode, reported by 3xHelix | Headphones tested via PipeWire at 48 kHz and via ALSA in Direct Mode at 44.1, 48, 88.2, 96, 192 and 384 kHz | Linux Mint showed a 48 kHz stereo endpoint. The prototype kept the analog pins disabled |
-| Other playback | Analog 5.1, native DSD64 and optical output including passthrough, reported by 3xHelix | Outside the kit 9 headphone tests | Outside the prototype tests |
-| DSP effects | SBX, EQ, speaker setup and headphone virtualization, reported by 3xHelix | DSP-mode playback has a separate path. AE-9 SBX controls are disabled in this kit | DSP startup verified |
-| Recording | ACM microphones and RCA AUX, optical input and What U Hear, reported by 3xHelix | Outside kit 9 support | DBpro identified when present. Its inputs and outputs remain inactive in the prototype |
-| Controls and lifecycle | ACM controls, suspend/resume, reload and reboot, reported by 3xHelix | Headphone level tested. Playback and headphone selection verified after a reload and warm reboot | Startup and ALSA endpoint registration verified |
+| Stereo analog playback | RCA and ACM headphones, PCM up to 384 kHz in Direct Mode, reported by 3xHelix | Headphone stereo at 48 kHz in DSP mode and up to 384 kHz in Direct Mode | Linux Mint showed a 48 kHz stereo endpoint. The prototype kept the analog pins disabled |
+| Other playback | Analog 5.1, native DSD64 and optical output including passthrough, reported by 3xHelix | Six-channel PCM at 48 kHz in DSP mode. The front pair was checked. Rear and Centre/Sub channel mapping remains open | Outside the prototype tests |
+| DSP effects | SBX, EQ, speaker setup and headphone virtualization, reported by 3xHelix | SBX, EQ, Scout Mode and headphone virtualization in kit 10. CrystalVoice announced for kit 11 | DSP startup verified |
+| Recording | ACM microphones and RCA AUX, optical input and What U Hear, reported by 3xHelix | Microphone and What U Hear on separate capture PCMs | DBpro identified when present. Its inputs and outputs remain inactive in the prototype |
+| Controls and lifecycle | ACM controls, suspend/resume, reload and reboot, reported by 3xHelix | Manual output selection, four jack presence controls and headphone playback after resume. Volume restore handling by output updated in kit 11, as reported by 3xHelix | Startup and ALSA endpoint registration verified |
 
-The AE-9 column follows the upstream feature list. The AE-7 column
-describes tests with kit 9 (`3c541fc`, `ae7=4`), including a continuous
-384 → 44.1 → 48 kHz test sequence. The ZxR column describes the local
-bring-up prototype, whose tests covered boot, DSP and PCM enumeration.
+The AE-9 column follows the upstream feature list. The AE-7 baseline is
+kit 10 (`9cfb878`, `ae7=4`). Kit 11 (`c42d2df`) entries reflect
+3xHelix's update and await hardware validation. The ZxR column describes
+the local bring-up prototype.
 [3xHelix feature list](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/README.md#what-works) ·
 [Upstream AE-9 hardware scope](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/README.md#hardware) ·
 [ZxR bring-up](ZxR-DSP#firmware-and-routing)
@@ -417,3 +417,18 @@ The main DSP and stereo endpoint were brought up in the prototype. Analog
 playback and the DBpro inputs and outputs still require validation there.
 These are development results outside the public v0.12.17 release.
 [AE-7 hardware](AE-7) · [ZxR codec topology](ZxR-DSP#one-pci-function-and-two-codec-addresses)
+
+### AE-7 output levels and voice processing
+
+3xHelix reports that kit 11 keeps separate attenuation values for Speakers
+and Headphones when ALSA restores mixer state. The output left unselected
+at load starts at −36 dB. A volume restore during initialization updates
+the pending level, and the DAC stays muted until the driver applies and
+verifies that level. Mute diagnostics mark missing readbacks with `-`.
+
+Kit 11 reuses the AE-9 CrystalVoice DSP messages, including the startup
+settings. The controls include Voice Clarity, Echo Cancellation, Noise
+Reduction, Smart Volume, Mic EQ and Voice Morphing. When a voice effect is
+active, the DSP voice path limits microphone bandwidth to about 8 kHz.
+Switching the shared Mic/Line jack to Line-In and microphone monitoring
+remain open in this development version.
