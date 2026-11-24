@@ -91,35 +91,43 @@ registers and BAR2 contains the Creative extensions. A BAR identifies a
 PCI memory region. The CORB and RIRB are command and response rings in host
 memory, with control registers in BAR0.
 
-![ALSA PCM and control paths through BAR0, BAR2, the codec, the DSP and the AE-9 ACM](images/driver-architecture/driver-interfaces.png)
-
-<details>
-<summary>Mermaid source</summary>
-
-```text
+```mermaid
 flowchart TB
-    Apps["Application / PipeWire"]
-    ALSA["ALSA card, PCM devices and mixer controls"]
-    Apps --> ALSA
-    ALSA -->|"Open, prepare, trigger"| PCM["PCM callbacks"]
-    ALSA -->|"Control changes"| Control["Controls and board sequences"]
-    PCM -->|"Stream descriptor and buffer list"| DMA["HDA controller in BAR0"]
-    Control <-->|"CORB commands and RIRB responses"| DMA
-    DMA -->|"PCM over the HDA link"| Endpoint["Codec converter widgets and digital audio routing"]
-    DMA -->|"Codec commands over the HDA link"| DSP["ChipIO configuration and DSPIO messaging"]
-    DSP -.->|"Configures"| Endpoint
-    Endpoint -->|"Digital samples"| Converters["Audio converters and output stages"]
-    Control -->|"Creative extension registers"| BAR2["BAR2"]
-    BAR2 <-->|"CA0113 DAC transactions"| Converters
-    BAR2 <-->|"UART control and status"| ACM["AE-9 Audio Control Module"]
+    app["Application or PipeWire"]
+    alsa["ALSA PCM and mixer interfaces"]
+    driver["SbAe9-Drv callbacks and board sequences"]
+    samples["PCM buffer in host RAM"]
+    rings["CORB and RIRB rings in host RAM"]
+    hda["HDA controller (BAR0 registers)"]
+    codec_cmd["CA0132 codec and DSP command endpoints"]
+    route["CA0132 converter widgets and audio router"]
+    dac["External DACs"]
+    out["Analog output stages"]
+    ext["Creative extension registers in BAR2"]
+    acm["AE-9 Audio Control Module"]
+
+    app --> alsa
+    alsa -->|"Call driver"| driver
+    alsa -->|"Buffer playback samples"| samples
+    driver -->|"Set DMA buffer list, tag and format"| hda
+    driver <-->|"Queue verbs and read replies"| rings
+    rings <-->|"Command and response DMA"| hda
+    hda -->|"Standard verbs, ChipIO and DSPIO"| codec_cmd
+    codec_cmd -.->|"Configure"| route
+    samples -->|"Playback DMA"| hda
+    hda -->|"PCM over the HDA link"| route
+    route -->|"Digital audio"| dac
+    dac -->|"Analog signal"| out
+    driver -->|"Read and write extension registers"| ext
+    ext <-->|"CA0113 DAC register access"| dac
+    ext <-->|"UART control and status"| acm
 ```
 
-</details>
-
-ChipIO accesses codec configuration and internal registers. DSPIO carries
-SCP, the DSP's message protocol. The AE-9 ACM exchanges button, encoder and
-display messages over a UART. The filename `creative_ae9_i2c.c` retains
-older naming for this code. The diagram shows the UART control path and
+Standard HDA verbs set codec widget formats and bind widgets to HDA
+streams. ChipIO accesses codec configuration and internal registers.
+DSPIO carries SCP, the DSP's message protocol. The AE-9 ACM exchanges
+button, encoder and display messages over a UART. The filename
+`creative_ae9_i2c.c` retains older naming for this code. The diagram shows the UART control path and
 leaves the ACM's analog signal wiring to the hardware pages.
 [BAR layout and mapping](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/creative_ae9_core.c#L294-L309) ·
 [Transport and source map](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/docs/DEVELOPING.md#source-layout) ·
@@ -153,43 +161,51 @@ from being applied to it in this release.
 [PCI table and board lookup](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/creative_ae9_core.c#L233-L329) ·
 [Probe order and DMA setup](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/creative_ae9_core.c#L5252-L5309)
 
-![PCI identification, controller reset, DSP firmware and ALSA registration](images/driver-architecture/pci-bring-up.png)
-
-<details>
-<summary>Mermaid source</summary>
-
-```text
+```mermaid
 flowchart TD
-    PCI["PCI core calls probe"]
-    Guard{"AE-9 PCI match?"}
-    PCI --> Guard
-    Guard -->|"No"| Reject["Return ENODEV before mapping or reset"]
-    Guard -->|"Yes"| Map["Enable PCI, set up DMA, map BAR0 and BAR2"]
-    Map --> Reset["Validate BAR2, set up board registers, reset HDA link"]
-    Reset --> Detect["Discover responding codecs with immediate commands"]
-    Detect --> Codec{"DSP codec replies?"}
-    Codec -->|"No"| Recover["Bring-up retry or probe failure"]
-    Codec -->|"Yes"| Rings["Second HDA reset, start CORB and RIRB"]
-    Rings --> Before["Pre-download codec setup"]
-    Before --> FW["Transfer firmware, start DSP, run boot handshake"]
-    FW --> Loaded{"Firmware loaded?"}
-    Loaded -->|"No"| Recover
-    Loaded -->|"Yes"| After["Post-firmware setup and deferred ACM work"]
-    After --> Ready{"DSP and handshake ready?"}
-    Ready -->|"No"| Recover
-    Ready -->|"Yes"| Expose["Create ALSA PCM and controls, register IRQ, register ALSA card"]
+    probe["PCI core calls SbAe9-Drv probe"]
+    match{"Exact AE-9 PCI and subsystem IDs?"}
+    reject["Reject before enabling PCI"]
+    resources["Enable PCI, set DMA mask and map BAR0 and BAR2"]
+    attempt["Check and set up BAR2, then reset HDA"]
+    detect["Discover codecs with immediate HDA commands"]
+    codec_ok{"DSP codec responds?"}
+    corb["Reset HDA again and start CORB and RIRB"]
+    init_dsp["Run pre-download codec setup"]
+    fw["Transfer firmware, start DSP and run the boot handshake"]
+    loaded{"Firmware loader succeeded?"}
+    post["Run post-firmware setup"]
+    acm["Schedule ACM work"]
+    ready{"DSP initialized and handshake OK?"}
+    retry{"Another bring-up attempt allowed?"}
+    fail["Abort probe before ALSA registration"]
+    setup["Create ALSA card, PCM devices and controls"]
+    irq["Register the interrupt handler"]
+    publish["Register the card with ALSA"]
+
+    probe --> match
+    match -->|"No"| reject
+    match -->|"Yes"| resources --> attempt --> detect --> codec_ok
+    codec_ok -->|"Yes"| corb --> init_dsp --> fw --> loaded
+    loaded -->|"Yes"| post --> ready
+    post -.-> acm
+    ready -->|"Yes"| setup --> irq --> publish
+    codec_ok -->|"No"| retry
+    loaded -->|"No"| retry
+    ready -->|"No"| retry
+    retry -->|"Yes"| attempt
+    retry -->|"No"| fail
 ```
 
-</details>
-
-This is the successful path with the major rejection points. Some reset
-steps depend on board and controller state. The first codec discovery uses
-the HDA immediate-command registers. The normal command rings come up
-before the pre-download replay. The DSP transfer uses HDA stream DMA and
-the DSP's internal DMA mechanism, and its boot handshake checks firmware
-readiness. The probe aborts before registering ALSA if DSP bring-up
-ultimately fails. Suspend parks active resources and the resume callback
-queues work to bring the card back up.
+The diagram shows the normal path and the major bring-up decisions.
+The initial bus reset depends on the hardware state. Codec discovery uses
+immediate HDA commands before CORB and RIRB start. Firmware transfer uses
+both the HDA stream DMA engine and the DSP's internal DMA engine.
+The loader runs the boot handshake. After successful firmware loading,
+post-firmware setup queues ACM work that runs independently of ALSA
+registration. An incomplete DSP bring-up can be retried. A fatal
+bring-up error or exhausted retries aborts probe. Suspend parks active
+resources and resume queues work to bring the card back up.
 [Immediate-command detection](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/creative_ae9_core.c#L465-L521) ·
 [Bring-up and retry path](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/creative_ae9_core.c#L5020-L5245) ·
 [Immediate DSP handshake](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/creative_ae9_dsp.c#L2954-L2984) ·
@@ -200,46 +216,56 @@ queues work to bring the card back up.
 ## One PCM playback stream
 
 The following sequence covers ordinary AE-9 PCM playback. Capture,
-optical playback and native DSD have separate setup paths. The ALSA
-`prepare` callback describes the host buffers with a Buffer Descriptor
-List (BDL), configures the HDA stream and sets up the codec route as
-needed. `trigger` starts the prepared HDA stream. Period interrupts
-notify ALSA as playback progresses.
+optical playback and native DSD have separate setup paths. ALSA calls
+the driver's `prepare` callback. The driver builds the Buffer Descriptor
+List (BDL) in host memory, configures the HDA stream
+and sets up the codec route as needed. Its `trigger` callback starts
+the prepared stream. When period interrupts are enabled, the driver
+handles them and reports PCM progress to ALSA.
 
-![PCM playback from ALSA buffer preparation and stream DMA to the output DAC](images/driver-architecture/pcm-playback.png)
-
-<details>
-<summary>Mermaid source</summary>
-
-```text
+```mermaid
 sequenceDiagram
-    participant A as App or PipeWire
-    participant L as ALSA PCM
-    participant H as HDA controller
-    participant C as CA0132 router
-    participant D as Output DAC
-    A->>L: Open and prepare PCM
-    L->>H: Prepare BDL, tag and format
-    L->>H: Send codec verbs
-    H->>C: Set format, bind and route
-    A->>L: Start playback
-    L->>H: Start stream DMA
-    H->>C: Transfer PCM over HDA
-    C->>D: Route PCM to DAC
-    H-->>L: Period interrupt
-    L-->>A: Period complete
+    participant App as App or PipeWire
+    participant Alsa as ALSA PCM
+    participant Driver as SbAe9-Drv
+    participant Hda as HDA controller
+    participant Codec as CA0132 codec
+    participant Dac as DAC
+
+    App->>Alsa: Open and prepare PCM
+    Alsa->>Driver: Call prepare
+    Driver->>Hda: Set BDL, tag and format
+    Note over Driver,Hda: BDL points to audio buffers in RAM
+    opt Stream setup needed
+        Driver->>Hda: Submit codec commands
+        Hda->>Codec: Deliver format, binding and route verbs
+    end
+    App->>Alsa: Start playback
+    Alsa->>Driver: Call trigger
+    Driver->>Hda: Start DMA
+    loop While playing
+        Note over Hda: DMA reads PCM from RAM
+        Hda->>Codec: Send PCM over HDA
+        Codec->>Dac: Send audio to DAC
+        opt Period interrupts enabled
+            Hda-->>Driver: Stream period interrupt
+            Driver-->>Alsa: Report PCM progress
+        end
+    end
 ```
 
-</details>
-
 In DSP mode the router sends the stream through the DSP effects path.
-In Direct Mode it selects an effects-bypass path and configures the
-appropriate clocks and DAC input. The host stream format, the codec
-route and the DAC input are separately programmed. The [AE-9 Direct Mode
-table](AE-9-DSP#direct-mode-routing-by-sample-rate) illustrates the
-rate-dependent paths.
+On a fresh DSP-mode start in v0.12.17, the driver starts on the direct
+route and schedules the switch to DSP mode three seconds after DMA starts.
+The switch runs if the stream setup and DSP-mode request are still current.
+In Direct Mode the driver configures the bypass route, clocks and DAC
+input. The host stream format, the codec route and the DAC input are
+programmed separately. The
+[AE-9 Direct Mode table](AE-9-DSP#direct-mode-routing-by-sample-rate)
+illustrates the rate-dependent paths.
 [PCM prepare and trigger](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/creative_ae9_pcm.c#L2011-L2179) ·
 [Playback route selection](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/creative_ae9_seq_run.c#L715-L772) ·
+[Deferred DSP switch](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/creative_ae9_core.c#L1899-L1954) ·
 [Period interrupt](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/creative_ae9_core.c#L5557-L5577)
 
 ## How it differs from Linux's CA0132 driver
@@ -253,31 +279,35 @@ controller, codec communication and ALSA callbacks for that function.
 [Linux PCI and codec discovery](https://github.com/gregkh/linux/blob/v7.3.3/sound/hda/controllers/intel.c#L2382-L2431) ·
 [CA0132 registration](https://github.com/gregkh/linux/blob/v7.3.3/sound/hda/codecs/ca0132.c#L10148-L10175)
 
-![PCI controller and codec responsibilities in SbAe9-Drv and the Linux HDA stack](images/driver-architecture/linux-ca0132-comparison.png)
-
-<details>
-<summary>Mermaid source</summary>
-
-```text
+```mermaid
 flowchart LR
     subgraph Stock["In-tree Linux HDA stack"]
         direction TB
-        Lpci["Creative PCI audio function"]
-        Lpci --> Lctl["snd_hda_intel and shared HDA code"]
-        Lctl -->|"HDA codec device"| Lcodec["CA0132 codec driver"]
-        Lctl -->|"Controller DMA and interrupts"| Lalsa["ALSA PCM and controls"]
-        Lcodec -->|"Codec PCM definitions, routing and mixer"| Lalsa
+        stock_pci["Creative PCI audio function"]
+        stock_hda["snd_hda_intel and HDA core"]
+        stock_drv["CA0132 codec driver"]
+        stock_codec["CA0132 hardware"]
+        stock_alsa["ALSA PCM and mixer controls"]
+        stock_pci -->|"Bound to"| stock_hda
+        stock_hda -->|"Discovers HDA codec device"| stock_drv
+        stock_hda -->|"Manages HDA streams and DMA"| stock_codec
+        stock_drv -->|"Configures over HDA"| stock_codec
+        stock_hda -->|"Registers ALSA card"| stock_alsa
+        stock_drv -->|"Supplies PCM definitions and controls"| stock_alsa
     end
+
     subgraph Standalone["SbAe9-Drv v0.12.17"]
         direction TB
-        Spci["AE-9 PCI audio function"]
-        Spci --> Sdriver["SbAe9-Drv owns the HDA controller"]
-        Sdriver -->|"Own HDA verb and board setup code"| Scodec["CA0132 hardware and AE-9 peripherals"]
-        Sdriver -->|"Own DMA, PCM and mixer callbacks"| Salsa["ALSA PCM and controls"]
+        sb_pci["AE-9 PCI audio function"]
+        sb_drv["SbAe9-Drv PCI driver"]
+        sb_codec["CA0132 hardware"]
+        sb_alsa["ALSA PCM and mixer controls"]
+        sb_pci -->|"Bound to"| sb_drv
+        sb_drv -->|"Manages HDA streams and DMA"| sb_codec
+        sb_drv -->|"Configures over HDA"| sb_codec
+        sb_drv -->|"Creates PCM and controls, registers ALSA card"| sb_alsa
     end
 ```
-
-</details>
 
 | Responsibility | In-tree `snd_hda_intel` + CA0132 | SbAe9-Drv v0.12.17 |
 | --- | --- | --- |
@@ -338,33 +368,36 @@ which lets them reuse file-local helpers. With a callback present,
 Each call site determines whether the board replaces a step or adds
 work around it.
 
-![Experimental board identification, board operations and lifecycle checks](images/driver-architecture/adding-a-board.png)
+```mermaid
+flowchart TD
+    ids{"PCI IDs and board mode accepted?"}
+    reject["Reject before enabling PCI"]
+    map["Enable PCI and map the shared controller resources"]
+    attach["Attach board descriptor to per-device state"]
+    ops["Board callbacks"]
+    caps["Board capabilities"]
+    init["Shared bring-up calls board checks and setup"]
+    expose["Create board PCM devices and enabled mixer controls"]
+    register["Register the ALSA card"]
+    power["Shared shutdown, suspend and resume paths call board callbacks"]
 
-<details>
-<summary>Mermaid source</summary>
-
-```text
-flowchart TB
-    Identity["Check cached PCI and subsystem IDs"]
-    Select{"Exact supported board in this build?"}
-    Identity --> Select
-    Select -->|"No"| Reject["Reject before board-specific initialization"]
-    Select -->|"Yes"| Common["Shared PCI resources, HDA transport, and firmware and PCM helpers"]
-    Common --> Board["Board descriptor and per-card state"]
-    Board --> Ops["Board operations for setup, routing and power transitions"]
-    Board --> Caps["Capability checks for model-specific features"]
-    Ops --> ALSA["Verified PCM endpoints and mixer controls"]
-    Caps --> ALSA
-    ALSA --> Lifecycle["Check reload, shutdown, suspend and resume on the target board"]
+    ids -->|"No"| reject
+    ids -->|"Yes"| map --> attach
+    attach --> ops
+    attach --> caps
+    ops --> init
+    init -->|"On success"| expose --> register
+    ops -->|"PCM and control hooks"| expose
+    caps -->|"Enable model-specific controls"| expose
+    ops -.->|"Power and resume hooks"| power
 ```
 
-</details>
-
-This diagram describes the extension method used in development. The
-public release still protects the AE-9 path with its exact probe guard.
-In an experimental build, a scoped binding override can route a device
-to the probe for evaluation. The probe still needs to identify the board
-and accept it explicitly.
+This diagram follows the AE-7 development implementation at `9cfb878`.
+The probe first checks the PCI IDs and the board mode. It maps the PCI
+registers and attaches the descriptor before starting HDA and DSP
+bring-up. The shared lifecycle code calls board callbacks at shutdown,
+suspend and resume. A scoped binding override can direct PCI probe to
+the driver. The probe still checks the board and mode before enabling it.
 [Public probe and guard](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/creative_ae9_core.c#L233-L329) ·
 [AE-9 binding rule](https://github.com/3xHelix/SbAe9-Drv/blob/320a69a2843d271d922c4af5ab151d6cd697da00/config/00-ae9-override.rules#L1-L3)
 
