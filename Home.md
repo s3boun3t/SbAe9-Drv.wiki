@@ -4,17 +4,7 @@ The Sound Blaster AE-9, AE-7 and ZxR are PCIe sound cards built around Creative'
 Sound Core3D processor. This wiki describes their hardware, external modules,
 DSP, connections and the control interfaces documented by the project.
 
-![Sound Blaster AE-9](https://github.com/user-attachments/assets/f8d5531e-df28-4b41-982b-4bf7eacc418c)
-
-*Sound Blaster AE-9*
-
-![Sound Blaster AE-7](images/ae7-sb1800.png)
-
-*Sound Blaster AE-7*
-
-![Sound Blaster ZxR with DBpro and ACM](images/zxr-sb1510-dbpro-acm.png)
-
-*Sound Blaster ZxR, DBpro daughterboard and Audio Control Module*
+<img width="3024" height="4032" alt="sound blaster ca0132" src="https://github.com/user-attachments/assets/70ce0099-c2b3-47a5-9702-54cff3d2d8f8" />
 
 ## Choose a card
 
@@ -28,3 +18,4 @@ DSP, connections and the control interfaces documented by the project.
 - [AE-9 DACs and registers](AE-9-DAC)
 - [AE-7 DAC and registers](AE-7-DAC)
 - [ZxR DACs and DBpro ADC](ZxR-DAC)
+
