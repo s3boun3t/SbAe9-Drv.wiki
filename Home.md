@@ -4,7 +4,8 @@ The Sound Blaster AE-9, AE-7 and ZxR are PCIe sound cards built around Creative'
 Sound Core3D processor. This wiki describes their hardware, external modules,
 DSP, connections and the control interfaces documented by the project.
 
-<img width="3024" height="4032" alt="sound blaster ca0132" src="https://github.com/user-attachments/assets/70ce0099-c2b3-47a5-9702-54cff3d2d8f8" />
+
+<img width="480" height="640" alt="sound blaster ca0132" src="https://github.com/user-attachments/assets/931e7b75-2423-4928-82a2-43b565cfa225" />
 
 ## Choose a card
 
