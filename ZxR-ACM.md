@@ -35,6 +35,13 @@ The physical partition of amplification between the card and the module
 remains to be established.
 [Creative ZxR guide, rev. B, pp. 18–19 and 34](https://files.creative.com/manualdn/Manuals/TSD/12764/ufcDnke0MC/SBZxR_userguide_EN_revB.pdf)
 
+With the standalone ZxR driver, the **Headphones** port selects the
+main card's route to the ACM. The ACM knob adjusts the analog level at
+the module. The ALSA **ACM 600 Ohm Gain** control switches a relay on the
+card. To enable high gain, the headphone route must be active and both
+channels of **Master Playback Volume** must be at −36 dB or below.
+[Standalone ZxR driver](ZxR#standalone-zxr-driver)
+
 ## Microphone inputs
 
 The ACM has separate 3.5 mm and 6.3 mm microphone sockets plus a built-in

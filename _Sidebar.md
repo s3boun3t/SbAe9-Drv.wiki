@@ -22,4 +22,5 @@
 * [Card overview](ZxR)
 * [Audio Control Module](ZxR-ACM)
 * [DSP and control paths](ZxR-DSP)
+* [Standalone playback paths](ZxR-DSP#standalone-playback-paths)
 * [DACs and DBpro ADC](ZxR-DAC)

@@ -25,8 +25,7 @@ The PCI ID identifies the host-facing controller. The HDA subsystem ID
 identifies the variant behind a codec address. The two codecs each have
 their own node IDs, so a node number needs its codec address to identify
 an endpoint. The DBpro provides a separate analog capture endpoint and
-optical digital I/O in the documented HDA configuration. Its internal
-processing and proprietary cable pinout remain open.
+optical digital I/O in the documented HDA configuration.
 [Intel HDA specification, rev. 1.0a, sections 4.3 and 4.4](https://www.intel.com/content/dam/www/public/us/en/documents/product-specifications/high-definition-audio-specification.pdf) ·
 [Linux stable v7.3.3 DBpro endpoint configuration](https://github.com/gregkh/linux/blob/v7.3.3/sound/hda/codecs/ca0132.c#L7324-L7355)
 
@@ -62,14 +61,11 @@ for the shared protocol structure.
 
 ## Firmware and routing
 
-The main DSP requires code and data in its internal memory. In the
-documented startup sequence, the codec's audio serial interface and clock
-controls are set up before the DSP firmware starts. Firmware segments from
-`ctefx.bin` are transferred to DSP memory, then the processor is released
-to run. A ChipIO read of `0x40004` returned `1` on the examined board,
-the startup marker used for this sequence. This observation establishes
-that the main DSP reached its ready state. The DBpro was identified and its
-endpoints were left inactive in that test.
+The main DSP requires code and data in its internal memory. The startup
+sequence configures the codec's audio serial interface and clocks,
+transfers firmware segments from `ctefx.bin` to DSP memory and releases
+the processor to run. The ready check reads `0x40004` through ChipIO
+and expects the value `1`.
 [Linux stable v7.3.3 ready check](https://github.com/gregkh/linux/blob/v7.3.3/sound/hda/codecs/ca0132.c#L3601-L3615) ·
 [ZxR audio serial and clock setup](https://github.com/gregkh/linux/blob/v7.3.3/sound/hda/codecs/ca0132.c#L9150-L9186)
 
@@ -99,18 +95,15 @@ card's microphone and the DBpro's analog and optical connections.
 
 In a processed playback path, the main DSP can apply functions such as
 equalization, virtual surround and bass redirection before audio reaches
-the output interfaces. Creative's Stereo Direct mode is specified for
-two-channel speaker playback at 192 kHz and bypasses listening effects
-such as SBX and equalization. The exact internal Direct route and clock
-configuration on the examined unit remain to be established. CrystalVoice
-offers capture-side processing such as echo cancellation and noise
-reduction for the microphone path.
+the output interfaces. CrystalVoice offers capture-side processing such
+as echo cancellation and noise reduction for the microphone path.
 [Creative ZxR manual, Speakers/Headphones and CrystalVoice](https://files.creative.com/manualdn/Manuals/TSD/12764/ufcDnke0MC/SBZxR_userguide_EN_revB.pdf) ·
 [Creative Z-series announcement](https://sg.creative.com/corporate/pressroom?id=13285)
 
-The main board's published pin configuration assigns these roles to
-HDA pin widgets. A pin widget represents an endpoint in the codec's
-connection graph. Analog routing and gain also depend on the board circuitry.
+The main board's published pin configuration assigns the following
+default roles. A pin widget represents an endpoint in the codec's
+connection graph. The selected mode can change a widget's role.
+Analog routing and gain also depend on the board circuitry.
 [Linux stable v7.3.3 ZxR pin table](https://github.com/gregkh/linux/blob/v7.3.3/sound/hda/codecs/ca0132.c#L1225-L1238)
 
 | HDA pin on the main codec | Documented role |
@@ -123,9 +116,51 @@ connection graph. Analog routing and gain also depend on the board circuitry.
 
 The DBpro RCA input goes through an analog-to-digital conversion stage.
 Its optical input and output carry S/PDIF digital audio. Each path has
-its own endpoints and routing. The examined startup showed a stereo host
-endpoint and main DSP readiness with the analog outputs held muted.
-Audible playback and DBpro I/O remain to be tested on the examined unit.
+its own endpoints and routing.
 [Creative ZxR manual, About Your Hardware](https://files.creative.com/manualdn/Manuals/TSD/12764/ufcDnke0MC/SBZxR_userguide_EN_revB.pdf#page=5)
+
+## Standalone playback paths
+
+This section describes the RCA-capable V21 implementation of
+`SbAe9-Drv`. The ZxR-specific routing and mixer code uses the driver's
+shared HDA command transport. The two ALSA playback devices share one
+HDA playback descriptor, so only one can be open at a time. The driver
+binds the DMA stream tag to the converter widget for the selected mode.
+
+| Mode | Host PCM and main-codec widget | Internal playback route | Analog output |
+| --- | --- | --- | --- |
+| Processed stereo | PCM 0 → `0x02` | Stream `0x14` from connection point `0x48` to `0x91` at 96 kHz, with DSP playback stream `0x0c` available for processing | ACM headphones or front RCA |
+| RCA Direct Stereo | PCM 1 → `0x06` | Stream `0x14` from `0x48` to `0x00`, with the source set to the selected host rate | Front RCA |
+
+Widgets `0x02` and `0x06` select digital sample paths inside the main
+CA0132. The external stereo DAC converts samples for the analog front
+path. The standalone driver uses pin `0x0b` for the front RCA connectors
+and pin `0x10` in its ACM headphone mode.
+[Converters and playback interfaces](ZxR-DAC#playback-path)
+
+In processed mode, **SBX** controls Surround, Dialog Plus, Smart Volume,
+Crystalizer and Bass. The equalizer has its own switch, pre-gain and
+ten frequency bands. It can stay active with SBX off. Direct Stereo
+bypasses both, and returning to Speakers restores their saved settings.
+The processed ports use the hardware **Master Playback Volume**. The
+Direct profile applies volume and mute in PipeWire. The raw Direct PCM
+feeds a line-level output.
+
+In Direct mode, the driver configures connection point `0x91` for 192 kHz
+when the host selects 192 kHz and for 96 kHz at the other advertised
+rates. The host DMA sample rate, the firmware connection-point rate
+and the external DAC clock describe different parts of the path.
+
+During stream preparation, the driver reads back the converter's stream
+tag and waits for the firmware's routing queue to become idle. It uses
+stream `0x07` as a reference to program and verify the corresponding
+entries for stream `0x14`, then enables the front RCA pin.
+
+**What U Hear** exposes the main codec's stereo loopback as PCM 2 with
+its own capture DMA descriptor. It is separate from the microphone and
+from the DBpro's physical RCA inputs. The desktop profiles can expose
+the microphone and loopback as separate sources. The Direct profile
+with only the microphone as a capture source remains available when
+PCM 2 is absent.
 
 See [ZxR overview](ZxR), [DACs and ADC](ZxR-DAC), and [ACM](ZxR-ACM).

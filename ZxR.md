@@ -21,15 +21,13 @@ analog speaker support and stereo playback up to 24-bit / 192 kHz.
 
 The main card and DBpro each present a CA0132 codec. On the examined setup,
 the main codec was identified by subsystem `1102:0033` and the DBpro codec
-by `1102:003f`. The main DSP started during the documented test. The detailed
-role of the DBpro processor and its internal routing remain to be established.
+by `1102:003f`. Each codec has its own HDA widget addresses.
 
 ## Converters and ACM
 
 Published board examinations identify a Burr-Brown PCM1794 for front stereo,
 two PCM1798 DACs for the surround channels and a PCM4220 ADC on the DBpro.
 The PCM4220 converts the daughterboard's analog input to digital samples.
-The detailed wiring on the examined specimen remains to be documented.
 [ZxR board examination](https://www.custompcreview.com/reviews/creative-sound-blaster-zxr-review/) ·
 [Second board examination](https://www.legitreviews.com/creative-sound-blaster-zxr-sound-card-review_155706/2)
 
@@ -47,6 +45,30 @@ The ACM includes a headphone volume control, an integrated microphone and
 3.5 mm and 6.3 mm microphone and headphone sockets. Creative's guide
 describes the supplied ZxR ACM and its connections.
 [Creative ZxR user guide](https://files.creative.com/manualdn/Manuals/TSD/12764/ufcDnke0MC/SBZxR_userguide_EN_revB.pdf)
+
+## Standalone ZxR driver
+
+The RCA-capable V21 implementation of `SbAe9-Drv` exposes front stereo
+playback, the main-card microphone input and an optional stereo loopback.
+The table gives the ALSA formats and sample rates advertised by the driver.
+
+| ALSA device | Endpoint | Sample rates (kHz) | Sample format |
+| --- | --- | --- | --- |
+| PCM 0 playback | ACM headphones or front RCA speakers | 44.1, 48, 88.2, 96, 192 | `S16_LE` or 24 valid bits in `S32_LE` |
+| PCM 0 capture | Main-card microphone input, including a connected ACM | 16, 44.1, 48, 88.2, 96 | `S16_LE` or 24 valid bits in `S32_LE` |
+| PCM 1 playback | Front RCA Direct Stereo | 44.1, 48, 88.2, 96, 192 | `S16_LE` or 24 valid bits in `S32_LE` |
+| PCM 2 capture | What U Hear stereo loopback, when available | 48 | 24 valid bits in `S32_LE` |
+
+With the ZxR PipeWire profiles, **Headphones** and **Speakers** are
+two ports of the same stereo output. In pavucontrol, choose the port
+under **Output Devices**. During a normal switch, the driver briefly
+mutes the output and keeps the playback stream running.
+
+For Direct playback, choose **RCA Direct Stereo + Microphone + What U Hear**
+or **RCA Direct Stereo + Microphone** under **Configuration**. Both
+profiles use software volume and mute. A switch between processed and
+Direct playback requires preparing the playback stream again.
+[Standalone playback paths](ZxR-DSP#standalone-playback-paths)
 
 ## Explore the hardware
 
